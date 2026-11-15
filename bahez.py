@@ -1730,9 +1730,32 @@ async def handle_error(update: object, context: ContextTypes.DEFAULT_TYPE):
     print(f"Unhandled bot error: {context.error}")
 
 
+async def startup_diagnostics(application):
+    """Log safe Telegram connectivity details without exposing credentials."""
+    await verify_required_group(application)
+    try:
+        me = await application.bot.get_me()
+        print(f"[diagnostic] Telegram authentication OK: @{me.username}", flush=True)
+    except Exception as error:
+        print(f"[diagnostic] Telegram authentication failed: {type(error).__name__}", flush=True)
+        return
+    try:
+        info = await application.bot.get_webhook_info()
+        print(
+            f"[diagnostic] Webhook configured: {bool(info.url)}; "
+            f"pending updates: {info.pending_update_count}",
+            flush=True,
+        )
+        if info.url:
+            print("[diagnostic] A webhook is set; polling requires it to be cleared.", flush=True)
+    except Exception as error:
+        print(f"[diagnostic] Webhook check failed: {type(error).__name__}", flush=True)
+    print("[diagnostic] Starting Telegram long polling next.", flush=True)
+
+
 def main():
     init_db()
-    app = ApplicationBuilder().token(TOKEN).post_init(verify_required_group).build()
+    app = ApplicationBuilder().token(TOKEN).post_init(startup_diagnostics).build()
     app.add_handler(TypeHandler(Update, membership_gate), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
