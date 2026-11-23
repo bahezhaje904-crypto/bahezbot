@@ -1181,7 +1181,9 @@ def download_with_yt_dlp(url, options):
 
 
 def normalize_url(url):
-    url = url.replace("www.tiktok.com/t/", "www.tiktok.com/")
+    # Keep TikTok /t/ share URLs intact: stripping /t/ makes TikTok return /404.
+    # yt-dlp follows the original short URL redirect to the video.
+    # Do not rewrite www.tiktok.com/t/<code>/ into www.tiktok.com/<code>/.
     if is_facebook_url(url):
         parsed = urlparse(url)
         params = parse_qs(parsed.query)
