@@ -1181,6 +1181,12 @@ def download_with_yt_dlp(url, options):
 
 
 def normalize_url(url):
+    # Instagram Reel links often contain tracking/share query strings.
+    # The canonical Reel URL is its path; remove tracking params and fragments.
+    if is_instagram_url(url):
+        parsed = urlparse(url)
+        path = parsed.path.rstrip("/") + "/"
+        return urlunparse(("https", "www.instagram.com", path, "", "", ""))
     # Keep TikTok /t/ share URLs intact: stripping /t/ makes TikTok return /404.
     # yt-dlp follows the original short URL redirect to the video.
     # Do not rewrite www.tiktok.com/t/<code>/ into www.tiktok.com/<code>/.
