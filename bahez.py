@@ -1581,7 +1581,7 @@ async def send_download(message, url, context=None, kind="video"):
         if is_instagram_url(url) and ("429" in str(error) or "too many requests" in str(error).lower()):
             await report_download_error(context, message, url, error, kind)
             await message.reply_text(
-                "Instagram is temporarily rate-limiting our server (HTTP 429).\\n"
+                "Instagram is temporarily rate-limiting our server (HTTP 429).\n"
                 "I stopped retries to avoid making the block worse. Please try again later."
             )
             return False
