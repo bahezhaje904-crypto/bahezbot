@@ -1650,7 +1650,15 @@ async def send_download(message, url, context=None, kind="video"):
             if instagram_cookie_error(final_error):
                 await message.reply_text(instagram_cookie_message())
             else:
-                await send_clean_error(message)
+                # Show a short, actionable diagnostic to the user so the failure
+                # can be identified without requiring access to Railway logs.
+                diagnostic = short_text(str(final_error), 700)
+                await message.reply_text(
+                    "Instagram download failed after retries. Diagnostic:\\n\\n"
+                    + diagnostic
+                    + "\\n\\nTry a fresh public Reel link. If Instagram blocks server access, "
+                    "a fresh session cookie may be required."
+                )
             return False
         if is_instagram_url(url) and instagram_cookie_error(error):
             await report_download_error(context, message, url, error, kind)
