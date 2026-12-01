@@ -1577,6 +1577,14 @@ async def send_download(message, url, context=None, kind="video"):
         return sent_any
     except Exception as error:
         print(f"Primary {platform_name(url)} {kind} download failed: {error}")
+        # Instagram HTTP 429 means rate-limited; do not worsen it with retries.
+        if is_instagram_url(url) and ("429" in str(error) or "too many requests" in str(error).lower()):
+            await report_download_error(context, message, url, error, kind)
+            await message.reply_text(
+                "Instagram is temporarily rate-limiting our server (HTTP 429).\\n"
+                "I stopped retries to avoid making the block worse. Please try again later."
+            )
+            return False
         if is_tiktok_url(url) and kind == "video":
             try:
                 files_to_send = await asyncio.to_thread(download_tiktok_api, url)
@@ -1642,6 +1650,9 @@ async def send_download(message, url, context=None, kind="video"):
                         return True
                 except Exception as retry_error:
                     retry_errors.append(retry_error)
+                    if "429" in str(retry_error) or "too many requests" in str(retry_error).lower():
+                        print("Instagram rate limit detected; stopping retries.", flush=True)
+                        break
                     mode = "cookies" if use_cookies else "no cookies"
                     print(f"Instagram retry ({mode}) failed: {retry_error}")
 
