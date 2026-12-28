@@ -28,6 +28,10 @@ Mount a Railway Volume at `/data`, then set `DB_PATH=/data/bot.db`. Without a vo
 
 ## Start command
 
+On Railway, select the **Dockerfile** builder so the deployed image installs
+`ffmpeg` and `ffprobe`. MP3 conversion uses FFmpeg; a Railpack/Nixpacks build
+that omits it will fail to create audio files.
+
 The included `Procfile` runs:
 
 ```text
