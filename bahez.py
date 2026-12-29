@@ -1443,6 +1443,15 @@ async def send_prepared_file(message, file_path, preserve_video_scale=False):
             except OSError:
                 pass
 
+    if extension == ".mp3":
+        with open(file_path, "rb") as audio:
+            await message.reply_audio(
+                audio=audio,
+                filename=os.path.basename(file_path),
+                title=os.path.splitext(os.path.basename(file_path))[0],
+            )
+        return True
+
     with open(file_path, "rb") as media:
         if extension in IMAGE_EXTENSIONS:
             await message.reply_photo(photo=media)
