@@ -385,10 +385,13 @@ async def membership_gate(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         raise ApplicationHandlerStop
     if query and query.data == "check_group_join":
-        await query.message.reply_text(
-            "✅ Membership verified! Send your video link, or use /mp3 <link> for audio.",
-            reply_markup=main_menu(),
+        mode = context.application.bot_data.get("mode", "video")
+        usage = (
+            "✅ Membership verified! Use /mp3 <link> to download audio."
+            if mode == "mp3"
+            else "✅ Membership verified! Send a video link to download it."
         )
+        await query.message.reply_text(usage, reply_markup=main_menu())
         raise ApplicationHandlerStop
 
 
@@ -452,12 +455,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     total = count_users()
 
+    mode = context.application.bot_data.get("mode", "video")
+    title = "Bahez MP3 Downloader" if mode == "mp3" else "Bahez Video Downloader"
+    usage = (
+        "Use /mp3 <link> to download audio."
+        if mode == "mp3"
+        else "Send a TikTok, Instagram, Facebook, Snapchat, YouTube, or X link."
+    )
     await update.message.reply_text(
-        "👋 Welcome to Bahez Video Downloader\n\n"
+        f"👋 Welcome to {title}\n\n"
         f"👥 Subscribers: {total}\n\n"
-        "Send a TikTok, Instagram, Facebook, Snapchat, YouTube, or X link.\n\n"
+        f"{usage}\n\n"
         "Commands:\n"
-        "/mp3 <link> - download audio\n"
         "/top - top inviters\n"
         "/profile - your account\n"
         "/stats - bot stats",
@@ -466,12 +475,17 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mode = context.application.bot_data.get("mode", "video")
+    usage = (
+        "1. Use /mp3 <link> to download audio."
+        if mode == "mp3"
+        else "1. Send a supported video link to download it."
+    )
     await update.message.reply_text(
         "ℹ️ How to use:\n\n"
-        "1. Send a video link to download video.\n"
-        "2. Use /mp3 <link> for audio only.\n"
-        "3. Use /profile to see your account.\n"
-        "4. Invite friends to climb /top."
+        f"{usage}\n"
+        "2. Use /profile to see your account.\n"
+        "3. Invite friends to climb /top."
     )
 
 
@@ -1753,7 +1767,13 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "vip_info":
         await query.message.reply_text("💎 VIP gives more downloads and priority access. Contact the bot owner.")
     elif data == "help":
-        await query.message.reply_text("Send a video link, or use /mp3 <link> for audio.")
+        mode = context.application.bot_data.get("mode", "video")
+        usage = (
+            "Use /mp3 <link> to download audio."
+            if mode == "mp3"
+            else "Send a supported video link to download it."
+        )
+        await query.message.reply_text(usage)
 
 
 async def handle_error(update: object, context: ContextTypes.DEFAULT_TYPE):
@@ -1789,9 +1809,12 @@ async def startup_diagnostics(application):
     print("[diagnostic] Starting Telegram long polling next.", flush=True)
 
 
-def main():
+def main(mode="video"):
+    if mode not in {"video", "mp3"}:
+        raise ValueError("mode must be 'video' or 'mp3'")
     init_db()
     app = ApplicationBuilder().token(TOKEN).post_init(startup_diagnostics).build()
+    app.bot_data["mode"] = mode
     app.add_handler(TypeHandler(Update, membership_gate), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
@@ -1804,18 +1827,20 @@ def main():
     app.add_handler(CommandHandler("unvip", unvip_command))
     app.add_handler(CommandHandler("ban", ban_command))
     app.add_handler(CommandHandler("unban", unban_command))
-    app.add_handler(CommandHandler("mp3", mp3))
-    app.add_handler(CallbackQueryHandler(share_done, pattern="^share_done$"))
+    if mode == "mp3":
+        app.add_handler(CommandHandler("mp3", mp3))
+    else:
+        app.add_handler(CallbackQueryHandler(share_done, pattern="^share_done$"))
+        app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, download))
     app.add_handler(CallbackQueryHandler(button_handler))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, download))
     app.add_handler(CommandHandler("groupid", groupid))
     app.add_error_handler(handle_error)
-    print("BahezBot v3 running...")
+    print(f"BahezBot {mode} service running...", flush=True)
     app.run_polling(drop_pending_updates=True)
     
 
 
 if __name__ == "__main__":
-    main()
+    main(mode="video")
 
 
