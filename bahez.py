@@ -462,6 +462,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if mode == "mp3"
         else "Send a TikTok, Instagram, Facebook, Snapchat, YouTube, or X link."
     )
+    welcome_text = context.application.bot_data.get("welcome_text")
+    if welcome_text:
+        await update.message.reply_text(welcome_text)
+        return
     await update.message.reply_text(
         f"👋 Welcome to {title}\n\n"
         f"👥 Subscribers: {total}\n\n"
@@ -1809,12 +1813,13 @@ async def startup_diagnostics(application):
     print("[diagnostic] Starting Telegram long polling next.", flush=True)
 
 
-def main(mode="video"):
+def main(mode="video", welcome_text=None):
     if mode not in {"video", "mp3"}:
         raise ValueError("mode must be 'video' or 'mp3'")
     init_db()
     app = ApplicationBuilder().token(TOKEN).post_init(startup_diagnostics).build()
     app.bot_data["mode"] = mode
+    app.bot_data["welcome_text"] = welcome_text
     app.add_handler(TypeHandler(Update, membership_gate), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
