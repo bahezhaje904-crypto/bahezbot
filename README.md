@@ -1,16 +1,25 @@
-# Bahez Video Downloader
+# Bahez Download Bots
 
-Telegram bot for downloading public media from TikTok, Instagram, Facebook, YouTube, and X.
+Two Telegram bots share this repository: a video downloader and a separate MP3 downloader.
+
+## Separate Telegram bots
+
+- `video_bot.py` runs the video downloader. Send it a supported video link.
+- `mp3_bot.py` runs the MP3 downloader. Use `/mp3 <link>`.
+
+Deploy them as separate Railway services with start commands `python video_bot.py`
+and `python mp3_bot.py`. Give each service its own `TOKEN` from a different
+Telegram bot created with BotFather. Two polling services cannot share one token.
 
 ## Railway variables
 
-Required:
+Required for each service:
 
-- `TOKEN`: Telegram BotFather token.
-- `OWNER_ID`: Numeric Telegram user ID for admin commands.
+- `TOKEN`: that service's Telegram BotFather token.
 
 Optional:
 
+- `OWNER_ID`: Numeric Telegram user ID for admin commands (defaults to `0`).
 - `REQUIRED_CHANNEL`: Channel username, such as `@YourChannel`.
 - `SPONSOR_TEXT`: Message sent after a successful video download.
 - `ERROR_GROUP_ID`: Private Telegram group/chat that receives download errors.
@@ -24,16 +33,8 @@ Never commit tokens or cookie files. If a cookie was committed publicly, log out
 
 ## Railway persistence
 
-Mount a Railway Volume at `/data`, then set `DB_PATH=/data/bot.db`. Without a volume, users, download counts, VIP status, bans, and referral data may be lost after redeployment.
+Mount a Railway Volume at `/data`, then set `DB_PATH=/data/bot.db`. Without a volume, user data and download counts may be lost after redeployment.
 
-## Start command
+## Build
 
-On Railway, select the **Dockerfile** builder so the deployed image installs
-`ffmpeg` and `ffprobe`. MP3 conversion uses FFmpeg; a Railpack/Nixpacks build
-that omits it will fail to create audio files.
-
-The included `Procfile` runs:
-
-```text
-worker: python bahez.py
-```
+Use the Nixpacks builder. `nixpacks.toml` installs `ffmpeg`, which the MP3 bot needs to convert audio.
