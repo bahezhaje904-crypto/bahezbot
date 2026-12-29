@@ -1,1 +1,1 @@
-worker: python bahez.py
+worker: python video_bot.py
