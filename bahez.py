@@ -950,8 +950,12 @@ def ydl_options(url, kind="video"):
         }
 
     if is_youtube_url(url):
+        # Prefer a single MP4 format when available. Separate video/audio
+        # streams can be unavailable for some YouTube player responses and
+        # require a merge that is less reliable on hosted runners.
+        options["format"] = "best[ext=mp4]/best"
+        options.pop("merge_output_format", None)
         # Let current yt-dlp choose supported default clients first.
-        # Forced older clients may return video URLs that fail with HTTP 403.
         options["extractor_args"] = {"youtube": {"player_client": ["default"]}}
     return options
 
@@ -1191,6 +1195,7 @@ def download_with_yt_dlp(url, options):
                 "403" in str(error)
                 or "sign in to confirm" in str(error).lower()
                 or "login required" in str(error).lower()
+                or "requested format is not available" in str(error).lower()
             )
             if not is_youtube_url(url) or not youtube_retryable or index == len(attempts) - 1:
                 raise
